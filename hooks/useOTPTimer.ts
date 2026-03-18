@@ -1,0 +1,50 @@
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { OTP_RESEND_TIMER } from '@/utils/constants';
+
+interface OTPTimerResult {
+  secondsLeft: number;
+  canResend: boolean;
+  restart: () => void;
+}
+
+export function useOTPTimer(initialSeconds: number = OTP_RESEND_TIMER): OTPTimerResult {
+  const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const clearTimer = () => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  };
+
+  const startTimer = useCallback((seconds: number) => {
+    clearTimer();
+    setSecondsLeft(seconds);
+
+    intervalRef.current = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearTimer();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  }, []);
+
+  useEffect(() => {
+    startTimer(initialSeconds);
+    return clearTimer;
+  }, [initialSeconds, startTimer]);
+
+  const restart = useCallback(() => {
+    startTimer(initialSeconds);
+  }, [initialSeconds, startTimer]);
+
+  return {
+    secondsLeft,
+    canResend: secondsLeft === 0,
+    restart,
+  };
+}
