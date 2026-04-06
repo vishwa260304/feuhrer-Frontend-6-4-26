@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/theme/colors';
 import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
@@ -93,7 +94,7 @@ export default function AffordableHousingScreen() {
       <View style={styles.footer}>
         <Button
           title="Check Eligibility"
-          onPress={() => Alert.alert('Eligibility Check', 'Our team will contact you within 24 hours.')}
+          onPress={() => router.push('/(main)/apply/affordable-housing-form')}
         />
       </View>
     </SafeAreaView>

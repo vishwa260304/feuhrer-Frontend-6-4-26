@@ -4,13 +4,15 @@ export const API_TIMEOUT = 30000; // 30 seconds
 export const API_RETRY_ATTEMPTS = 3;
 
 // Mock flag — flip to false to use real API
-export const USE_MOCK = true;
+export const USE_MOCK = false;
 
 // SecureStore keys — never change these after deployment
 export const SECURE_STORE_KEYS = {
   ACCESS_TOKEN: 'fuehrer_access_token',
   REFRESH_TOKEN: 'fuehrer_refresh_token',
   USER_ID: 'fuehrer_user_id',
+  USER_NAME: 'fuehrer_user_name',
+  USER_PHONE: 'fuehrer_user_phone',
   GOLD_LOAN_NOTIFY: 'fuehrer_gold_loan_notify',
   KYC_COMPLETE: 'fuehrer_kyc_complete',
   USER_ROLE: 'fuehrer_user_role',

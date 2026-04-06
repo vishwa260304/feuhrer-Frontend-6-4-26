@@ -13,6 +13,14 @@ import { Colors } from '@/theme/colors';
 import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
 import { useLoanStore } from '@/store/loanStore';
 import { formatCurrency, formatDate } from '@/utils/formatters';
+import type { LoanType } from '@/types/loan.types';
+
+const LOAN_TYPE_LABELS: Record<LoanType, string> = {
+  consumer_durable: 'Consumer Durable Loan',
+  affordable_housing: 'Affordable Housing Loan',
+  business_loan: 'Business Loan',
+  gold_loan: 'Gold Loan',
+};
 
 export default function LoansScreen() {
   const activeLoans = useLoanStore((s) => s.activeLoans);
@@ -62,7 +70,7 @@ export default function LoansScreen() {
               >
                 <View style={styles.loanCardHeader}>
                   <View>
-                    <Text style={styles.loanType}>Consumer Durable Loan</Text>
+                    <Text style={styles.loanType}>{LOAN_TYPE_LABELS[loan.type]}</Text>
                     <Text style={styles.loanId}>#{loan.id.toUpperCase()}</Text>
                   </View>
                   <View style={styles.statusBadge}>

@@ -104,8 +104,20 @@ export default function LoanDetailScreen() {
               <Text style={styles.emiTotal}>{formatCurrency(emi.amount)}</Text>
               <Text style={styles.emiBreakdown}>P: {formatCurrency(emi.principal)} | I: {formatCurrency(emi.interest)}</Text>
             </View>
-            <View style={[styles.statusChip, emi.status === 'paid' && styles.chipPaid]}>
-              <Text style={[styles.statusChipText, emi.status === 'paid' && styles.chipPaidText]}>
+            <View
+              style={[
+                styles.statusChip,
+                emi.status === 'paid' && styles.chipPaid,
+                emi.status === 'overdue' && styles.chipOverdue,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.statusChipText,
+                  emi.status === 'paid' && styles.chipPaidText,
+                  emi.status === 'overdue' && styles.chipOverdueText,
+                ]}
+              >
                 {emi.status.charAt(0).toUpperCase() + emi.status.slice(1)}
               </Text>
             </View>
@@ -170,8 +182,10 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   chipPaid: { backgroundColor: Colors.successLight, borderColor: Colors.success },
+  chipOverdue: { backgroundColor: Colors.errorLight, borderColor: Colors.error },
   statusChipText: { fontFamily: 'Inter_600SemiBold', fontSize: 10, color: Colors.textSecondary },
   chipPaidText: { color: Colors.success },
+  chipOverdueText: { color: Colors.error },
   footer: {
     paddingHorizontal: Spacing.xl,
     paddingBottom: Spacing.xl,

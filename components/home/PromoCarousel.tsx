@@ -54,15 +54,19 @@ export function PromoCarousel() {
   const scrollRef = useRef<ScrollView>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const currentIndexRef = useRef(0);
+
+  const startAutoScroll = () => {
+    intervalRef.current = setInterval(() => {
+      const next = (currentIndexRef.current + 1) % PROMO_ITEMS.length;
+      currentIndexRef.current = next;
+      setActiveIndex(next);
+      scrollRef.current?.scrollTo({ x: next * CARD_WIDTH, animated: true });
+    }, 3000);
+  };
 
   useEffect(() => {
-    intervalRef.current = setInterval(() => {
-      setActiveIndex((prev) => {
-        const next = (prev + 1) % PROMO_ITEMS.length;
-        scrollRef.current?.scrollTo({ x: next * CARD_WIDTH, animated: true });
-        return next;
-      });
-    }, 3000);
+    startAutoScroll();
 
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
@@ -71,7 +75,10 @@ export function PromoCarousel() {
 
   const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const index = Math.round(e.nativeEvent.contentOffset.x / CARD_WIDTH);
+    currentIndexRef.current = index;
     setActiveIndex(index);
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    startAutoScroll();
   };
 
   return (

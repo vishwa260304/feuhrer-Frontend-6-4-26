@@ -7,6 +7,7 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/theme/colors';
 import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
@@ -114,7 +115,7 @@ export default function BusinessLoanScreen() {
       <View style={styles.footer}>
         <Button
           title="Apply for Business Loan →"
-          onPress={() => Alert.alert('Application', 'Our business loan advisor will contact you within 2 hours.')}
+          onPress={() => router.push('/(main)/apply/business-loan-form')}
         />
       </View>
     </SafeAreaView>

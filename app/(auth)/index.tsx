@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   Linking,
   SafeAreaView,
-  Image,
 } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';

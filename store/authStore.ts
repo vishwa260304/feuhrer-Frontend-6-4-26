@@ -43,13 +43,16 @@ export const useAuthStore = create<AuthStore>((set) => ({
         }
       }
 
-      const [accessToken, refreshToken, userId, kycCompleteStr, roleStr] = await Promise.all([
+      const [accessToken, refreshToken, userId, userName, userPhone, kycCompleteStr, roleStr] =
+        await Promise.all([
         SecureStore.getItemAsync(SECURE_STORE_KEYS.ACCESS_TOKEN),
         SecureStore.getItemAsync(SECURE_STORE_KEYS.REFRESH_TOKEN),
         SecureStore.getItemAsync(SECURE_STORE_KEYS.USER_ID),
+        SecureStore.getItemAsync(SECURE_STORE_KEYS.USER_NAME),
+        SecureStore.getItemAsync(SECURE_STORE_KEYS.USER_PHONE),
         SecureStore.getItemAsync(SECURE_STORE_KEYS.KYC_COMPLETE),
         SecureStore.getItemAsync(SECURE_STORE_KEYS.USER_ROLE),
-      ]);
+        ]);
 
       if (accessToken && refreshToken && userId) {
         const role = (roleStr as UserRole | null) ?? 'customer';
@@ -64,8 +67,8 @@ export const useAuthStore = create<AuthStore>((set) => ({
           isLoading: false,
           user: {
             id: userId,
-            phone: '',
-            name: 'Arjun',
+            phone: userPhone ?? '',
+            name: userName ?? 'Arjun',
             role,
           },
         });
@@ -83,6 +86,8 @@ export const useAuthStore = create<AuthStore>((set) => ({
       SecureStore.setItemAsync(SECURE_STORE_KEYS.ACCESS_TOKEN, accessToken),
       SecureStore.setItemAsync(SECURE_STORE_KEYS.REFRESH_TOKEN, refreshToken),
       SecureStore.setItemAsync(SECURE_STORE_KEYS.USER_ID, user.id),
+      SecureStore.setItemAsync(SECURE_STORE_KEYS.USER_NAME, user.name),
+      SecureStore.setItemAsync(SECURE_STORE_KEYS.USER_PHONE, user.phone),
       SecureStore.setItemAsync(SECURE_STORE_KEYS.USER_ROLE, user.role),
     ]);
 
@@ -103,6 +108,8 @@ export const useAuthStore = create<AuthStore>((set) => ({
       SecureStore.deleteItemAsync(SECURE_STORE_KEYS.ACCESS_TOKEN),
       SecureStore.deleteItemAsync(SECURE_STORE_KEYS.REFRESH_TOKEN),
       SecureStore.deleteItemAsync(SECURE_STORE_KEYS.USER_ID),
+      SecureStore.deleteItemAsync(SECURE_STORE_KEYS.USER_NAME),
+      SecureStore.deleteItemAsync(SECURE_STORE_KEYS.USER_PHONE),
       SecureStore.deleteItemAsync(SECURE_STORE_KEYS.USER_ROLE),
       SecureStore.deleteItemAsync(SECURE_STORE_KEYS.KYC_COMPLETE),
     ]);

@@ -15,6 +15,7 @@ import { Spacing, BorderRadius } from '@/theme/spacing';
 import { Header } from '@/components/common/Header';
 import { Button } from '@/components/common/Button';
 import { usePermissions } from '@/hooks/usePermissions';
+import * as SecureStore from 'expo-secure-store';
 
 interface PermissionItem {
   key: 'camera' | 'notifications' | 'biometric';
@@ -52,10 +53,12 @@ export default function PermissionsScreen() {
 
   const handleAllow = async () => {
     await requestAll();
+    await SecureStore.setItemAsync('fuehrer_permissions_done', 'true');
     router.replace('/(kyc)/pan-details');
   };
 
-  const handleSkip = () => {
+  const handleSkip = async () => {
+    await SecureStore.setItemAsync('fuehrer_permissions_done', 'true');
     router.replace('/(kyc)/pan-details');
   };
 

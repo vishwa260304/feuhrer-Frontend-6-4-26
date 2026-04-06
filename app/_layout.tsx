@@ -62,10 +62,6 @@ export default function RootLayout() {
     return <Redirect href="/(auth)" />;
   }
 
-  if (isAuthenticated && !kycComplete && !inKYCGroup) {
-    return <Redirect href="/(kyc)/pan-details" />;
-  }
-
   if (isAuthenticated && kycComplete && (inAuthGroup || inKYCGroup)) {
     return <Redirect href="/(main)/(tabs)/home" />;
   }

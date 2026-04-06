@@ -1,25 +1,26 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  SafeAreaView,
   Alert,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '@/theme/colors';
-import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
-import { PromoCarousel } from '@/components/home/PromoCarousel';
+import { Badge } from '@/components/common/Badge';
+import { Button } from '@/components/common/Button';
 import { ActiveLoanCard } from '@/components/home/ActiveLoanCard';
 import { EMIReminderCard } from '@/components/home/EMIReminderCard';
 import { LoanProductCard } from '@/components/home/LoanProductCard';
-import { Badge } from '@/components/common/Badge';
+import { PromoCarousel } from '@/components/home/PromoCarousel';
+import { getActiveLoans } from '@/services/loanService';
 import { useAuthStore } from '@/store/authStore';
 import { useLoanStore } from '@/store/loanStore';
-import { getActiveLoans } from '@/services/loanService';
+import { Colors } from '@/theme/colors';
+import { BorderRadius, Shadow, Spacing } from '@/theme/spacing';
 
 interface QuickService {
   id: string;
@@ -38,6 +39,8 @@ interface LoanProduct {
   route: string;
   isComingSoon?: boolean;
 }
+
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 const LOAN_PRODUCTS: LoanProduct[] = [
   {
@@ -79,16 +82,40 @@ const LOAN_PRODUCTS: LoanProduct[] = [
   },
 ];
 
+function getDaysUntilDue(nextDueDate: string) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const dueDate = new Date(nextDueDate);
+  dueDate.setHours(0, 0, 0, 0);
+
+  return Math.max(0, Math.ceil((dueDate.getTime() - today.getTime()) / DAY_IN_MS));
+}
+
 export default function HomeScreen() {
-  const user = useAuthStore((s) => s.user);
-  const setActiveLoans = useLoanStore((s) => s.setActiveLoans);
-  const activeLoans = useLoanStore((s) => s.activeLoans);
+  const user = useAuthStore((state) => state.user);
+  const role = useAuthStore((state) => state.role ?? state.user?.role ?? 'customer');
+  const setActiveLoans = useLoanStore((state) => state.setActiveLoans);
+  const activeLoans = useLoanStore((state) => state.activeLoans);
+  const [hasViewedNotifications, setHasViewedNotifications] = useState(false);
 
   useEffect(() => {
     getActiveLoans()
       .then(setActiveLoans)
-      .catch(() => {/* silent fail on home load */});
+      .catch(() => {
+        // Silent fail on home load in mock mode.
+      });
   }, [setActiveLoans]);
+
+  const isAgent = role === 'agent';
+  const primaryLoan = activeLoans[0];
+
+  const reminderDays = useMemo(
+    () => (primaryLoan ? getDaysUntilDue(primaryLoan.nextDueDate) : 0),
+    [primaryLoan]
+  );
+
+  const reminderBankName = primaryLoan?.bankAccount ?? 'your bank account';
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -97,7 +124,7 @@ export default function HomeScreen() {
     return 'Good evening,';
   };
 
-  const quickServices: QuickService[] = [
+  const customerQuickServices: QuickService[] = [
     {
       id: 'calculator',
       label: 'Calculator',
@@ -124,6 +151,40 @@ export default function HomeScreen() {
     },
   ];
 
+  const agentQuickActions: QuickService[] = [
+    {
+      id: 'new-consumer',
+      label: 'New Consumer Durable',
+      icon: 'phone-portrait',
+      onPress: () => router.push('/(main)/apply/consumer-durable'),
+    },
+    {
+      id: 'new-housing',
+      label: 'New Housing Loan',
+      icon: 'home',
+      onPress: () => router.push('/(main)/apply/affordable-housing'),
+    },
+    {
+      id: 'new-business',
+      label: 'New Business Loan',
+      icon: 'briefcase',
+      onPress: () => router.push('/(main)/apply/business-loan'),
+    },
+    {
+      id: 'check-cibil',
+      label: 'Check CIBIL',
+      icon: 'bar-chart',
+      onPress: () => Alert.alert('CIBIL Check', 'Coming soon'),
+    },
+  ];
+
+  const quickServices = isAgent ? agentQuickActions : customerQuickServices;
+
+  const handleOpenNotifications = () => {
+    setHasViewedNotifications(true);
+    router.push('/(main)/notifications');
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
@@ -131,51 +192,69 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Top bar */}
         <View style={styles.topBar}>
-          <View style={styles.greetingRow}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {user?.name?.[0]?.toUpperCase() ?? 'A'}
-              </Text>
+          <View style={styles.topBarContent}>
+            <View style={styles.greetingRow}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>
+                  {user?.name?.[0]?.toUpperCase() ?? 'A'}
+                </Text>
+              </View>
+              <View>
+                <Text style={styles.greeting}>
+                  {isAgent ? 'Agent Dashboard' : getGreeting()}
+                </Text>
+                <Text style={styles.userName}>
+                  {isAgent ? user?.name ?? 'Agent' : user?.name ?? 'User'}
+                </Text>
+              </View>
             </View>
-            <View>
-              <Text style={styles.greeting}>{getGreeting()}</Text>
-              <Text style={styles.userName}>{user?.name ?? 'User'}</Text>
-            </View>
+
+            {isAgent && (
+              <Button
+                title="New Application"
+                onPress={() => router.push('/(main)/apply/consumer-durable')}
+                fullWidth={false}
+                style={styles.agentButton}
+              />
+            )}
           </View>
-          <TouchableOpacity style={styles.bellButton}>
+
+          <TouchableOpacity style={styles.bellButton} onPress={handleOpenNotifications}>
             <Ionicons name="notifications-outline" size={24} color={Colors.textPrimary} />
-            <View style={styles.notifDot} />
+            {!hasViewedNotifications && <View style={styles.notifDot} />}
           </TouchableOpacity>
         </View>
 
-        {/* Promo Carousel */}
         <PromoCarousel />
 
-        {/* Active Loan Card */}
-        {activeLoans.length > 0 && (
+        {!isAgent && primaryLoan && (
           <ActiveLoanCard
-            loan={activeLoans[0]}
+            loan={primaryLoan}
             onPayEMI={() => Alert.alert('Pay EMI', 'Redirecting to payment gateway...')}
           />
         )}
 
-        {/* EMI Reminder */}
-        <EMIReminderCard
-          daysUntilDue={3}
-          bankName="HDFC A/C"
-          onPress={() => Alert.alert('EMI Reminder', 'Your EMI will be auto-debited.')}
-        />
+        {!isAgent && activeLoans.length > 0 && (
+          <EMIReminderCard
+            daysUntilDue={reminderDays}
+            bankName={reminderBankName}
+            onPress={() => Alert.alert('EMI Reminder', 'Your EMI will be auto-debited.')}
+          />
+        )}
 
-        {/* Quick Services */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Quick Services</Text>
-            <TouchableOpacity>
-              <Text style={styles.seeAll}>See All</Text>
-            </TouchableOpacity>
+            <Text style={styles.sectionTitle}>
+              {isAgent ? 'Quick Actions' : 'Quick Services'}
+            </Text>
+            {!isAgent && (
+              <TouchableOpacity>
+                <Text style={styles.seeAll}>See All</Text>
+              </TouchableOpacity>
+            )}
           </View>
+
           <View style={styles.quickGrid}>
             {quickServices.map((service) => (
               <TouchableOpacity
@@ -192,7 +271,6 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Explore More */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Explore More</Text>
           <View style={styles.exploreCard}>
@@ -213,7 +291,9 @@ export default function HomeScreen() {
             <View style={styles.exploreDivider} />
 
             <TouchableOpacity style={styles.exploreRow}>
-              <View style={[styles.exploreIconCircle, { backgroundColor: Colors.successLight }]}>
+              <View
+                style={[styles.exploreIconCircle, { backgroundColor: Colors.successLight }]}
+              >
                 <Ionicons name="people" size={20} color={Colors.success} />
               </View>
               <View style={styles.exploreContent}>
@@ -225,7 +305,6 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Loan Products */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Loan Products</Text>
           <View style={styles.loanGrid}>
@@ -255,13 +334,16 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.backgroundLight },
   scrollView: { flex: 1 },
   scrollContent: { paddingTop: Spacing.md },
-
   topBar: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.xl,
     marginBottom: Spacing.md,
+  },
+  topBarContent: {
+    flex: 1,
+    marginRight: Spacing.md,
   },
   greetingRow: {
     flexDirection: 'row',
@@ -291,6 +373,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: Colors.textPrimary,
   },
+  agentButton: {
+    marginTop: Spacing.md,
+    paddingHorizontal: Spacing.md,
+  },
   bellButton: {
     position: 'relative',
     width: 40,
@@ -309,7 +395,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Colors.backgroundLight,
   },
-
   section: {
     paddingHorizontal: Spacing.xl,
     marginBottom: Spacing.lg,
@@ -332,7 +417,6 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     marginBottom: Spacing.md,
   },
-
   quickGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -341,6 +425,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     gap: Spacing.xs,
+    paddingHorizontal: Spacing.xs,
   },
   quickIconCircle: {
     width: 52,
@@ -357,11 +442,11 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_500Medium',
     fontSize: 11,
     color: Colors.textSecondary,
+    textAlign: 'center',
   },
-
   exploreCard: {
     backgroundColor: Colors.background,
-    borderRadius: BorderRadius.lg,
+    borderRadius: BorderRadius.xl,
     borderWidth: 1,
     borderColor: Colors.border,
     overflow: 'hidden',
@@ -386,9 +471,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: Spacing.md,
   },
-  exploreContent: {
-    flex: 1,
-  },
+  exploreContent: { flex: 1 },
   exploreTitle: {
     fontFamily: 'Inter_600SemiBold',
     fontSize: 14,
@@ -400,7 +483,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.textSecondary,
   },
-
   loanGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -409,6 +491,5 @@ const styles = StyleSheet.create({
   loanGridItem: {
     width: '48%',
   },
-
   bottomPad: { height: Spacing.xl },
 });

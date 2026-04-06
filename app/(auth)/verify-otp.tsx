@@ -21,6 +21,7 @@ import { useOTPTimer } from '@/hooks/useOTPTimer';
 import { formatCountdown, maskPhone } from '@/utils/formatters';
 import { verifyOTP, sendOTP } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
+import * as SecureStore from 'expo-secure-store';
 import { MOCK_OTP } from '@/utils/constants';
 
 export default function VerifyOTPScreen() {
@@ -43,8 +44,13 @@ export default function VerifyOTPScreen() {
 
     try {
       const result = await verifyOTP({ phone: phone ?? '', otp: otpValue });
-      await login(result.user, result.accessToken, result.refreshToken);
-      router.replace('/(auth)/permissions');
+      await login({ ...result.user, role }, result.accessToken, result.refreshToken);
+      const permissionsDone = await SecureStore.getItemAsync('fuehrer_permissions_done');
+      if (permissionsDone === 'true') {
+        router.replace('/(kyc)/pan-details');
+      } else {
+        router.replace('/(auth)/permissions');
+      }
     } catch {
       setHasError(true);
       setAttemptsLeft((prev) => {
@@ -139,7 +145,16 @@ export default function VerifyOTPScreen() {
             disabled={otp.length !== 6}
             loading={isLoading}
           />
-          <TouchableOpacity onPress={() => router.back()} style={styles.changeNumber}>
+          <TouchableOpacity 
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/(auth)/login');
+              }
+            }} 
+            style={styles.changeNumber}
+          >
             <Text style={styles.changeNumberText}>Change mobile number</Text>
           </TouchableOpacity>
         </View>

@@ -36,7 +36,7 @@ export function ActiveLoanCard({ loan, onPayEMI }: ActiveLoanCardProps) {
       {/* Progress dots */}
       <View style={styles.progressContainer}>
         {STEPS.map((step, index) => {
-          const isCompleted = index <= currentStepIndex;
+          const isCompleted = index < currentStepIndex;
           const isActive = index === currentStepIndex;
           return (
             <React.Fragment key={step.key}>
@@ -52,12 +52,12 @@ export function ActiveLoanCard({ loan, onPayEMI }: ActiveLoanCardProps) {
                     <View style={styles.stepDotInner} />
                   )}
                 </View>
-                <Text style={[styles.stepLabel, isCompleted && styles.stepLabelActive]}>
+                <Text style={[styles.stepLabel, (isCompleted || isActive) && styles.stepLabelActive]}>
                   {step.label}
                 </Text>
               </View>
               {index < STEPS.length - 1 && (
-                <View style={[styles.connector, isCompleted && index < currentStepIndex && styles.connectorActive]} />
+                <View style={[styles.connector, index < currentStepIndex && styles.connectorActive]} />
               )}
             </React.Fragment>
           );

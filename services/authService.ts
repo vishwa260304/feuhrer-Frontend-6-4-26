@@ -18,7 +18,7 @@ export async function sendOTP(request: SendOTPRequest): Promise<SendOTPResponse>
       expiresIn: 300,
     });
   }
-  const response = await api.post<SendOTPResponse>('/auth/send-otp', request);
+  const response = await api.post<SendOTPResponse>('/users/send-otp', request);
   return response.data;
 }
 
@@ -40,7 +40,7 @@ export async function verifyOTP(request: VerifyOTPRequest): Promise<VerifyOTPRes
       kycComplete: false,
     });
   }
-  const response = await api.post<VerifyOTPResponse>('/auth/verify-otp', request);
+  const response = await api.post<VerifyOTPResponse>('/users/verify-otp', request);
   return response.data;
 }
 
@@ -51,7 +51,7 @@ export async function refreshToken(token: string): Promise<RefreshTokenResponse>
       refreshToken: 'mock_refresh_token_refreshed_' + Date.now(),
     });
   }
-  const response = await api.post<RefreshTokenResponse>('/auth/refresh', {
+  const response = await api.post<RefreshTokenResponse>('/users/refresh', {
     refreshToken: token,
   });
   return response.data;
@@ -62,5 +62,5 @@ export async function logout(): Promise<void> {
     await mockDelay(null, 300);
     return;
   }
-  await api.post('/auth/logout');
+  await api.post('/users/logout');
 }

@@ -45,8 +45,8 @@ export default function PANDetailsScreen() {
     setIsLoading(true);
     setPANNumber(trimmed);
 
-    router.push('/(kyc)/pan-verifying');
     setIsLoading(false);
+    router.push('/(kyc)/pan-verifying');
   };
 
   const isValid = isValidPAN(pan);

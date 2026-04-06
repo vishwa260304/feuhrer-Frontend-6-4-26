@@ -4,6 +4,7 @@ import axios, {
   InternalAxiosRequestConfig,
 } from 'axios';
 import * as SecureStore from 'expo-secure-store';
+import { useAuthStore } from '@/store/authStore';
 import { API_BASE_URL, API_TIMEOUT, SECURE_STORE_KEYS, USE_MOCK } from '@/utils/constants';
 
 // ─── Mock helper ────────────────────────────────────────────────────────────
@@ -22,7 +23,7 @@ const api: AxiosInstance = axios.create({
 });
 
 // Guard: enforce HTTPS in production
-if (!USE_MOCK && !API_BASE_URL.startsWith('https://')) {
+if (!USE_MOCK && !__DEV__ && !API_BASE_URL.startsWith('https://')) {
   throw new Error('SECURITY: API_BASE_URL must use HTTPS in production');
 }
 
@@ -56,7 +57,7 @@ async function refreshAccessToken(): Promise<string> {
   }
 
   const response = await axios.post<{ accessToken: string; refreshToken: string }>(
-    `${API_BASE_URL}/auth/refresh`,
+    `${API_BASE_URL}/users/refresh`,
     { refreshToken }
   );
   await SecureStore.setItemAsync(SECURE_STORE_KEYS.ACCESS_TOKEN, response.data.accessToken);
@@ -113,7 +114,8 @@ api.interceptors.response.use(
         // Force logout on refresh failure
         await SecureStore.deleteItemAsync(SECURE_STORE_KEYS.ACCESS_TOKEN);
         await SecureStore.deleteItemAsync(SECURE_STORE_KEYS.REFRESH_TOKEN);
-        // The authStore will detect missing tokens on next bootstrap
+        const { logout } = useAuthStore.getState();
+        await logout();
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

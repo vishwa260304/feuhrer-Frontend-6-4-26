@@ -1,24 +1,24 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
+  Alert,
   SafeAreaView,
   ScrollView,
-  TouchableOpacity,
-  Alert,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/theme/colors';
-import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
+import { BorderRadius, Shadow, Spacing } from '@/theme/spacing';
 import { Header } from '@/components/common/Header';
 import { Button } from '@/components/common/Button';
-import { calculateEMI, formatCurrency, sanitizeInput } from '@/utils/formatters';
 import { applyLoan } from '@/services/loanService';
 import { TENURE_OPTIONS } from '@/utils/constants';
+import { calculateEMI, formatCurrency, sanitizeInput } from '@/utils/formatters';
 
-const INTEREST_RATE = 0; // 0% for festive offer
+const INTEREST_RATE = 0;
 const PROCESSING_FEE = 199;
 
 export default function ConsumerDurableLoanScreen() {
@@ -28,7 +28,7 @@ export default function ConsumerDurableLoanScreen() {
 
   const numericAmount = useMemo(() => {
     const parsed = parseInt(amount.replace(/,/g, ''), 10);
-    return isNaN(parsed) ? 0 : parsed;
+    return Number.isNaN(parsed) ? 0 : parsed;
   }, [amount]);
 
   const emi = useMemo(() => {
@@ -37,11 +37,13 @@ export default function ConsumerDurableLoanScreen() {
   }, [numericAmount, tenure]);
 
   const handleApply = async () => {
-    if (numericAmount < 5000) {
-      Alert.alert('Invalid Amount', 'Minimum loan amount is ₹5,000');
+    if (numericAmount < 10000) {
+      Alert.alert('Invalid Amount', 'Minimum loan amount is ₹10,000');
       return;
     }
+
     setIsLoading(true);
+
     try {
       const result = await applyLoan({
         type: 'consumer_durable',
@@ -49,9 +51,11 @@ export default function ConsumerDurableLoanScreen() {
         tenure,
         purpose: 'Consumer Electronics',
       });
-      Alert.alert('Application Submitted!', result.message, [
-        { text: 'OK' },
-      ]);
+
+      router.replace({
+        pathname: '/(main)/apply/loan-success',
+        params: { applicationId: result.applicationId },
+      });
     } catch {
       Alert.alert('Error', 'Failed to submit application. Please try again.');
     } finally {
@@ -66,7 +70,7 @@ export default function ConsumerDurableLoanScreen() {
   ];
 
   const eligibility = [
-    { label: 'Age', value: '21–60 years' },
+    { label: 'Age', value: '21-60 years' },
     { label: 'Income', value: 'Min. ₹15K/month' },
     { label: 'Employment', value: 'Salaried / Self-employed' },
   ];
@@ -76,17 +80,15 @@ export default function ConsumerDurableLoanScreen() {
       <Header title="Consumer Durable Loan" showBack />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        {/* Festive offer banner */}
         <View style={styles.banner}>
           <View style={styles.bannerBadge}>
             <Text style={styles.bannerBadgeText}>LIMITED TIME</Text>
           </View>
           <Text style={styles.bannerTitle}>Festive Offer: 0% Interest</Text>
           <Text style={styles.bannerSubtitle}>Upgrade to your dream device today</Text>
-          <Text style={styles.bannerEmoji}>📱 💻 📺</Text>
+          <Text style={styles.bannerEmoji}>Phone • Laptop • TV</Text>
         </View>
 
-        {/* Loan Calculator */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Loan Calculator</Text>
 
@@ -104,22 +106,27 @@ export default function ConsumerDurableLoanScreen() {
             />
           </View>
 
-          <Text style={styles.inputLabel}>TENURE (MONTHS)</Text>
-          <View style={styles.tenurePills}>
-            {TENURE_OPTIONS.map((t) => (
-              <TouchableOpacity
-                key={t}
-                style={[styles.tenurePill, tenure === t && styles.tenurePillActive]}
-                onPress={() => setTenure(t)}
-              >
-                <Text style={[styles.tenurePillText, tenure === t && styles.tenurePillTextActive]}>
-                  {t}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <Text style={styles.inputLabel}>SELECT TENURE</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tenurePills}
+          >
+            {TENURE_OPTIONS.map((option) => {
+              const isActive = option === tenure;
+              return (
+                <Button
+                  key={option}
+                  title={`${option}M`}
+                  onPress={() => setTenure(option)}
+                  variant={isActive ? 'primary' : 'outline'}
+                  fullWidth={false}
+                  style={styles.tenureButton}
+                />
+              );
+            })}
+          </ScrollView>
 
-          {/* EMI display */}
           <View style={styles.emiDisplay}>
             <Text style={styles.emiAmount}>{formatCurrency(emi)}</Text>
             <Text style={styles.emiLabel}>Monthly EMI for {tenure} months</Text>
@@ -133,26 +140,24 @@ export default function ConsumerDurableLoanScreen() {
           </View>
         </View>
 
-        {/* Feature icons */}
         <View style={styles.featuresRow}>
-          {features.map((f) => (
-            <View key={f.label} style={styles.featureItem}>
+          {features.map((feature) => (
+            <View key={feature.label} style={styles.featureItem}>
               <View style={styles.featureIcon}>
-                <Ionicons name={f.icon} size={20} color={Colors.primary} />
+                <Ionicons name={feature.icon} size={20} color={Colors.primary} />
               </View>
-              <Text style={styles.featureLabel}>{f.label}</Text>
+              <Text style={styles.featureLabel}>{feature.label}</Text>
             </View>
           ))}
         </View>
 
-        {/* Eligibility */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Eligibility Criteria</Text>
-          {eligibility.map((e) => (
-            <View key={e.label} style={styles.eligibilityRow}>
+          {eligibility.map((item) => (
+            <View key={item.label} style={styles.eligibilityRow}>
               <View style={styles.eligibilityDot} />
-              <Text style={styles.eligibilityLabel}>{e.label}:</Text>
-              <Text style={styles.eligibilityValue}>{e.value}</Text>
+              <Text style={styles.eligibilityLabel}>{item.label}:</Text>
+              <Text style={styles.eligibilityValue}>{item.value}</Text>
             </View>
           ))}
         </View>
@@ -163,7 +168,7 @@ export default function ConsumerDurableLoanScreen() {
           title="Apply for Loan"
           onPress={handleApply}
           loading={isLoading}
-          disabled={numericAmount < 5000}
+          disabled={numericAmount < 10000}
         />
       </View>
     </SafeAreaView>
@@ -187,10 +192,29 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginBottom: Spacing.sm,
   },
-  bannerBadgeText: { fontFamily: 'Inter_700Bold', fontSize: 9, color: Colors.textWhite, letterSpacing: 0.5 },
-  bannerTitle: { fontFamily: 'Inter_700Bold', fontSize: 18, color: Colors.textWhite, marginBottom: 4 },
-  bannerSubtitle: { fontFamily: 'Inter_400Regular', fontSize: 13, color: 'rgba(255,255,255,0.85)' },
-  bannerEmoji: { fontSize: 24, marginTop: Spacing.sm },
+  bannerBadgeText: {
+    fontFamily: 'Inter_700Bold',
+    fontSize: 9,
+    color: Colors.textWhite,
+    letterSpacing: 0.5,
+  },
+  bannerTitle: {
+    fontFamily: 'Inter_700Bold',
+    fontSize: 18,
+    color: Colors.textWhite,
+    marginBottom: 4,
+  },
+  bannerSubtitle: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.85)',
+  },
+  bannerEmoji: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.8)',
+    marginTop: Spacing.sm,
+  },
   card: {
     backgroundColor: Colors.background,
     borderRadius: BorderRadius.xl,
@@ -200,7 +224,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  cardTitle: { fontFamily: 'Inter_700Bold', fontSize: 16, color: Colors.textPrimary, marginBottom: Spacing.md },
+  cardTitle: {
+    fontFamily: 'Inter_700Bold',
+    fontSize: 16,
+    color: Colors.textPrimary,
+    marginBottom: Spacing.md,
+  },
   inputLabel: {
     fontFamily: 'Inter_600SemiBold',
     fontSize: 11,
@@ -218,32 +247,64 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     marginBottom: Spacing.md,
   },
-  rupeeSymbol: { fontFamily: 'Inter_600SemiBold', fontSize: 18, color: Colors.textSecondary, marginRight: 4 },
-  amountField: { flex: 1, fontFamily: 'Inter_600SemiBold', fontSize: 20, color: Colors.textPrimary },
-  tenurePills: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.lg },
-  tenurePill: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.background,
+  rupeeSymbol: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 18,
+    color: Colors.textSecondary,
+    marginRight: 4,
   },
-  tenurePillActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  tenurePillText: { fontFamily: 'Inter_600SemiBold', fontSize: 13, color: Colors.textSecondary },
-  tenurePillTextActive: { color: Colors.textWhite },
-  emiDisplay: { alignItems: 'center', marginBottom: Spacing.md },
-  emiAmount: { fontFamily: 'Inter_700Bold', fontSize: 28, color: Colors.textPrimary, marginBottom: 4 },
-  emiLabel: { fontFamily: 'Inter_400Regular', fontSize: 12, color: Colors.textSecondary },
-  emiFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.md },
+  amountField: {
+    flex: 1,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 20,
+    color: Colors.textPrimary,
+  },
+  tenurePills: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    marginBottom: Spacing.lg,
+  },
+  tenureButton: {
+    minWidth: 74,
+    height: 40,
+  },
+  emiDisplay: {
+    alignItems: 'center',
+    marginBottom: Spacing.md,
+  },
+  emiAmount: {
+    fontFamily: 'Inter_700Bold',
+    fontSize: 28,
+    color: Colors.textPrimary,
+    marginBottom: 4,
+  },
+  emiLabel: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 12,
+    color: Colors.textSecondary,
+  },
+  emiFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.md,
+  },
   greenBadge: {
     backgroundColor: Colors.successLight,
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 99,
   },
-  greenBadgeText: { fontFamily: 'Inter_600SemiBold', fontSize: 11, color: Colors.success },
-  feeText: { fontFamily: 'Inter_400Regular', fontSize: 12, color: Colors.textSecondary },
+  greenBadgeText: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 11,
+    color: Colors.success,
+  },
+  feeText: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 12,
+    color: Colors.textSecondary,
+  },
   featuresRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
@@ -255,7 +316,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  featureItem: { alignItems: 'center', gap: Spacing.xs },
+  featureItem: {
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
   featureIcon: {
     width: 44,
     height: 44,
@@ -264,16 +328,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  featureLabel: { fontFamily: 'Inter_500Medium', fontSize: 11, color: Colors.textSecondary },
+  featureLabel: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 11,
+    color: Colors.textSecondary,
+  },
   eligibilityRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: Spacing.sm,
     gap: Spacing.sm,
   },
-  eligibilityDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.primary },
-  eligibilityLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 13, color: Colors.textPrimary },
-  eligibilityValue: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.textSecondary },
+  eligibilityDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.primary,
+  },
+  eligibilityLabel: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 13,
+    color: Colors.textPrimary,
+  },
+  eligibilityValue: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 13,
+    color: Colors.textSecondary,
+  },
   footer: {
     paddingHorizontal: Spacing.xl,
     paddingBottom: Spacing.xl,

@@ -1,18 +1,20 @@
 import React from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
+  Alert,
   SafeAreaView,
   ScrollView,
+  StyleSheet,
+  Text,
   TouchableOpacity,
-  Alert,
+  View,
 } from 'react-native';
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '@/theme/colors';
-import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
-import { useAuthStore } from '@/store/authStore';
 import { logout } from '@/services/authService';
+import { useAuthStore } from '@/store/authStore';
+import { Colors } from '@/theme/colors';
+import { BorderRadius, Shadow, Spacing } from '@/theme/spacing';
+import { Typography } from '@/theme/typography';
 
 interface ProfileMenuItem {
   id: string;
@@ -23,36 +25,73 @@ interface ProfileMenuItem {
 }
 
 export default function ProfileScreen() {
-  const user = useAuthStore((s) => s.user);
-  const logoutAction = useAuthStore((s) => s.logout);
+  const user = useAuthStore((state) => state.user);
+  const logoutAction = useAuthStore((state) => state.logout);
 
   const handleLogout = () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Logout',
-          style: 'destructive',
-          onPress: async () => {
-            await logout();
-            await logoutAction();
-          },
+    Alert.alert('Logout', 'Are you sure you want to logout?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Logout',
+        style: 'destructive',
+        onPress: async () => {
+          await logout();
+          await logoutAction();
         },
-      ]
-    );
+      },
+    ]);
   };
 
   const menuItems: ProfileMenuItem[] = [
-    { id: 'personal', title: 'Personal Details', icon: 'person-outline', onPress: () => {} },
-    { id: 'bank', title: 'Bank Accounts', icon: 'card-outline', onPress: () => {} },
-    { id: 'documents', title: 'Documents', icon: 'document-outline', onPress: () => {} },
-    { id: 'security', title: 'Security & Privacy', icon: 'shield-checkmark-outline', onPress: () => {} },
-    { id: 'notifications', title: 'Notifications', icon: 'notifications-outline', onPress: () => {} },
-    { id: 'help', title: 'Help & Support', icon: 'help-circle-outline', onPress: () => {} },
-    { id: 'about', title: 'About Fuehrer NBFC', icon: 'information-circle-outline', onPress: () => {} },
-    { id: 'logout', title: 'Logout', icon: 'log-out-outline', onPress: handleLogout, isDanger: true },
+    {
+      id: 'personal',
+      title: 'Personal Details',
+      icon: 'person-outline',
+      onPress: () => router.push('/(main)/profile/personal-details'),
+    },
+    {
+      id: 'bank',
+      title: 'Bank Accounts',
+      icon: 'card-outline',
+      onPress: () => router.push('/(main)/profile/bank-accounts'),
+    },
+    {
+      id: 'documents',
+      title: 'Documents',
+      icon: 'document-outline',
+      onPress: () => router.push('/(main)/profile/documents'),
+    },
+    {
+      id: 'security',
+      title: 'Security & Privacy',
+      icon: 'shield-checkmark-outline',
+      onPress: () => Alert.alert('Coming soon'),
+    },
+    {
+      id: 'notifications',
+      title: 'Notifications',
+      icon: 'notifications-outline',
+      onPress: () => router.push('/(main)/notifications'),
+    },
+    {
+      id: 'help',
+      title: 'Help & Support',
+      icon: 'help-circle-outline',
+      onPress: () => router.push('/(main)/profile/help-support'),
+    },
+    {
+      id: 'about',
+      title: 'About Fuehrer NBFC',
+      icon: 'information-circle-outline',
+      onPress: () => Alert.alert('Coming soon'),
+    },
+    {
+      id: 'logout',
+      title: 'Logout',
+      icon: 'log-out-outline',
+      onPress: handleLogout,
+      isDanger: true,
+    },
   ];
 
   return (
@@ -62,13 +101,13 @@ export default function ProfileScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Profile card */}
         <View style={styles.profileCard}>
           <View style={styles.avatarLarge}>
             <Text style={styles.avatarText}>
               {user?.name?.[0]?.toUpperCase() ?? 'A'}
             </Text>
           </View>
+
           <View>
             <Text style={styles.profileName}>{user?.name ?? 'User'}</Text>
             <Text style={styles.profilePhone}>{user?.phone ?? ''}</Text>
@@ -79,14 +118,10 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Menu items */}
         <View style={styles.menuCard}>
           {menuItems.map((item, index) => (
             <React.Fragment key={item.id}>
-              <TouchableOpacity
-                style={styles.menuItem}
-                onPress={item.onPress}
-              >
+              <TouchableOpacity style={styles.menuItem} onPress={item.onPress}>
                 <View style={[styles.menuIcon, item.isDanger && styles.menuIconDanger]}>
                   <Ionicons
                     name={item.icon}
@@ -121,7 +156,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
-  headerTitle: { fontFamily: 'Inter_700Bold', fontSize: 20, color: Colors.textPrimary },
+  headerTitle: {
+    ...Typography.headingMedium,
+    color: Colors.textPrimary,
+  },
   profileCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -130,7 +168,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
     borderRadius: BorderRadius.xl,
     padding: Spacing.lg,
-    ...Shadow.medium,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    ...Shadow.small,
   },
   avatarLarge: {
     width: 60,
@@ -140,11 +180,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontFamily: 'Inter_700Bold', fontSize: 24, color: Colors.primary },
-  profileName: { fontFamily: 'Inter_700Bold', fontSize: 18, color: Colors.textPrimary, marginBottom: 2 },
-  profilePhone: { fontFamily: 'Inter_400Regular', fontSize: 13, color: Colors.textSecondary, marginBottom: 6 },
-  kycBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  kycText: { fontFamily: 'Inter_500Medium', fontSize: 11, color: Colors.success },
+  avatarText: {
+    fontFamily: 'Inter_700Bold',
+    fontSize: 24,
+    color: Colors.primary,
+  },
+  profileName: {
+    ...Typography.headingSmall,
+    color: Colors.textPrimary,
+  },
+  profilePhone: {
+    ...Typography.caption,
+    color: Colors.textSecondary,
+    marginBottom: Spacing.xs,
+  },
+  kycBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  kycText: {
+    ...Typography.captionMedium,
+    color: Colors.success,
+  },
   menuCard: {
     marginHorizontal: Spacing.xl,
     backgroundColor: Colors.background,
@@ -153,6 +211,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
     marginBottom: Spacing.lg,
+    ...Shadow.small,
   },
   menuItem: {
     flexDirection: 'row',
@@ -168,14 +227,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: Spacing.md,
   },
-  menuIconDanger: { backgroundColor: Colors.errorLight },
-  menuTitle: { flex: 1, fontFamily: 'Inter_500Medium', fontSize: 14, color: Colors.textPrimary },
-  menuTitleDanger: { color: Colors.error },
-  divider: { height: 1, backgroundColor: Colors.border, marginLeft: 64 },
+  menuIconDanger: {
+    backgroundColor: Colors.errorLight,
+  },
+  menuTitle: {
+    flex: 1,
+    ...Typography.bodyMedium,
+    color: Colors.textPrimary,
+  },
+  menuTitleDanger: {
+    color: Colors.error,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: Colors.border,
+    marginLeft: 64,
+  },
   versionText: {
+    ...Typography.caption,
     textAlign: 'center',
-    fontFamily: 'Inter_400Regular',
-    fontSize: 12,
     color: Colors.textDisabled,
     marginBottom: Spacing.xl,
   },
